@@ -200,6 +200,15 @@ class InferenceMetricsTracker:
                 "repeated_action_rate": self._rate_from_metadata("repeated_action_count", "steps"),
                 "verifier_intervention_rate": self._rate_from_metadata("verifier_interventions", "tasks", as_presence=True),
                 "retrieval_hit_rate": self._rate_from_metadata("memory_hits", "tasks_with_memory", as_presence=True),
+                "reconciliation_success_rate": self._rate_from_metadata("finance_success", "tasks", as_presence=True),
+                "field_accuracy": self._average_metadata_field("field_accuracy"),
+                "deterministic_fallback_usage_rate": self._rate_from_metadata("deterministic_fallbacks", "steps"),
+                "audit_completeness": self._rate_from_metadata("audit_complete", "tasks", as_presence=True),
+                "review_to_executable_conversion_rate": self._rate_from_metadata(
+                    "review_conversion_success",
+                    "tasks",
+                    as_presence=True,
+                ),
             },
             "performance_by_horizon_bucket": self._success_by_horizon_bucket(),
             "tasks": [

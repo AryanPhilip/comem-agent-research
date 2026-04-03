@@ -8,12 +8,21 @@ from config.argument_parser import config
 from MMInA_evaluation.test_runner import TestRunner as MMInATestRunner
 from webvoyager_evaluation.test_runner import TestRunner as WebVoyagerTestRunner
 from Mind2Web_evaluation.test_runner import TestRunner as Mind2WebTestRunner
+from finance_local.test_runner import TestRunner as FinanceLocalTestRunner
 
-from utils.help_functions import prepare, set_global_variables, get_unfinished, create_test_file_list_mmina, create_test_file_list_webvoyager, create_test_file_list_expand_memory
+from utils.help_functions import (
+    prepare,
+    set_global_variables,
+    get_unfinished,
+    create_test_file_list_expand_memory,
+    create_test_file_list_finance_local,
+    create_test_file_list_mmina,
+    create_test_file_list_webvoyager,
+)
 from utils.logging_setup import setup_logging
 
 # Import the new grounding model loader
-from agent.llm_config import load_grounding_model_vllm
+from agent.llm_config import create_finance_model_provider, load_grounding_model_vllm
 import sys
 sys.path.insert(0, 'GUI-Agent')
 
@@ -37,11 +46,12 @@ def main():
     # args.loaded_model = model
     # args.loaded_tokenizer = tokenizer
     
-    # Load grounding model using vLLM
-    grounding_model = load_grounding_model_vllm(args)
-    args.grounding_model = grounding_model
-    
-    agent = construct_agent(args)
+    agent = None
+    if args.evaluation_type != "finance_local":
+        # Load grounding model using vLLM
+        grounding_model = load_grounding_model_vllm(args)
+        args.grounding_model = grounding_model
+        agent = construct_agent(args)
     
     # Run evaluation based on type
     if args.evaluation_type == "mmina":
@@ -70,6 +80,11 @@ def main():
         # print(test_file_list)
         logger.info(f"Total {len(test_file_list)} tasks to process")
         run_tests_webvoyager(args, agent, test_file_list)
+    elif args.evaluation_type == "finance_local":
+        scenario_list = create_test_file_list_finance_local(args.finance_scenario)
+        provider = create_finance_model_provider(args)
+        logger.info(f"Total {len(scenario_list)} finance scenarios to process")
+        run_tests_finance_local(args, provider, scenario_list)
     logger.info(f"Test finished. Log file: {LOG_FILE_NAME}")
 
 
@@ -90,6 +105,13 @@ def run_tests_mind2web(args, agent, config_file_list):
 
     test_runner = Mind2WebTestRunner(args, agent)
     return test_runner.run(config_file_list)
+
+
+def run_tests_finance_local(args, provider, scenario_list):
+    """Run the local finance benchmark."""
+
+    test_runner = FinanceLocalTestRunner(args, provider)
+    return test_runner.run(scenario_list)
 
 
 if __name__ == "__main__":

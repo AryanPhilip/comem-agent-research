@@ -82,6 +82,8 @@ class StepVerifier:
         action_history: Sequence[str],
         response_history: Sequence[str],
         site: str = "",
+        workflow_domain: str = "",
+        page_text: str = "",
     ) -> VerificationResult:
         if len(action_history) >= 3 and len(set(action_history[-3:])) == 1:
             return VerificationResult(
@@ -98,7 +100,24 @@ class StepVerifier:
                     needs_refresh=True,
                     failure_state="missing_element",
                     reflection="The target element was not found. Adjust the target element or recover by changing the page context.",
-                    verifier_note="Verifier flagged missing element failure.",
+                verifier_note="Verifier flagged missing element failure.",
+            )
+
+        if workflow_domain == "finance":
+            page_text_lower = page_text.lower()
+            if any(token in page_text_lower for token in ("session expired", "sign in again", "logged out")):
+                return VerificationResult(
+                    needs_refresh=True,
+                    failure_state="session_timeout",
+                    reflection="The ERP session expired. Log in again before continuing the workflow.",
+                    verifier_note="Verifier flagged finance session timeout.",
+                )
+            if any(token in page_text_lower for token in ("no invoice matches", "invoice not found")):
+                return VerificationResult(
+                    needs_refresh=False,
+                    failure_state="missing_record",
+                    reflection="The invoice is missing in the current system. Record an exception instead of repeating the search.",
+                    verifier_note="Verifier flagged missing finance record.",
                 )
 
         expected_site_tokens = {token for token in site.lower().replace("-", " ").split() if token}
@@ -161,4 +180,3 @@ def build_structured_page_state(
         recent_action_summary=recent_actions,
         failure_state=failure_state,
     )
-

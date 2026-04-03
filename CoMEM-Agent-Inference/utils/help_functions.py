@@ -243,3 +243,12 @@ def create_test_file_list_expand_memory(domain: str, start_idx: int = 0, end_idx
     print(f"Created {len(test_file_list)} test files for {domain}")
         
     return test_file_list
+
+
+def create_test_file_list_finance_local(scenario: str) -> list:
+    """Create the local finance scenario list."""
+    if scenario == "all":
+        from finance_local.scenarios import list_finance_scenarios
+
+        return list_finance_scenarios()
+    return [scenario]

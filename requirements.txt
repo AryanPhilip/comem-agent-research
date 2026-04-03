@@ -1,6 +1,8 @@
 beartype
+Flask
 playwright
 Pillow
+opencv-python-headless
 pandas
 gymnasium
 Matplotlib

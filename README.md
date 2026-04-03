@@ -30,6 +30,8 @@ This repo contains two coordinated stacks:
 
 - `CoMEM-Agent-Inference/`
   End-to-end evaluation, agent runtime, browser environment, retrieval, continuous-memory injection, and benchmark runners.
+- `CoMEM-Agent-Inference/finance_local/`
+  Local finance workflow benchmark with two ERP-style fixture apps, audit logging, workflow manifests, and a mock/NVIDIA provider path for invoice reconciliation demos.
 - `CoMEM-Agent-train/`
   Training code for the Q-Former memory encoder and the modified Qwen-based continuous-memory model.
 
@@ -154,6 +156,26 @@ python CoMEM-Agent-Inference/run.py \
   --enable_reflection_memory
 ```
 
+### 5. Local finance workflow benchmark
+
+```bash
+python CoMEM-Agent-Inference/run.py \
+  --evaluation_type finance_local \
+  --finance_scenario happy_path \
+  --model_provider mock
+```
+
+Optional live NVIDIA path:
+
+```bash
+export NVIDIA_API_KEY=...
+python CoMEM-Agent-Inference/run.py \
+  --evaluation_type finance_local \
+  --finance_scenario happy_path \
+  --model_provider nvidia \
+  --require_demo_review
+```
+
 Every run writes structured outputs under `results/...`, including:
 
 - `metrics_summary.json`
@@ -175,6 +197,7 @@ Those summaries now track:
 | `mmina` | multimodal multi-hop web tasks | `shopping`, `wikipedia` |
 | `mind2web` | cross-site web navigation | `test_website`, `test_domain_Info`, `test_domain_Service` |
 | `webvoyager` | broader multi-domain web tasks | `Amazon`, `ArXiv`, `Booking`, `GitHub`, `Google_Map`, more |
+| `finance_local` | local ERP-style finance workflows with audit logs | `happy_path`, `amount_mismatch`, `missing_invoice`, `stale_session`, `button_label_drift` |
 
 ## Memory and Control Features
 

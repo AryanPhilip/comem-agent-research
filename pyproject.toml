@@ -11,8 +11,10 @@ authors = [
 
 dependencies = [
     "beartype",
+    "Flask",
     "playwright",
     "Pillow",
+    "opencv-python-headless",
     "pandas",
     "gymnasium",
     "matplotlib",
@@ -39,4 +41,3 @@ build-backend = "hatchling.build"
 
 [tool.uv]
 dev-dependencies = []
-

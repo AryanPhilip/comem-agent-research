@@ -1,21 +1,38 @@
-"""LLM configuration for different model types"""
+"""LLM configuration for different model types."""
 import argparse
-from typing import Dict, List
 import base64
-from openai import OpenAI
-from transformers import AutoProcessor
-import torch
 import sys
-from PIL import Image
 from io import BytesIO
-from openai.types.chat import ChatCompletionMessage
+from typing import Dict, List
 
-from memory.continuous_processor import attach_experience_inputs
+try:
+    from openai import OpenAI  # type: ignore
+    from openai.types.chat import ChatCompletionMessage  # type: ignore
+except ImportError:  # pragma: no cover - optional in unit tests
+    OpenAI = None
+    ChatCompletionMessage = None
+
+try:
+    from PIL import Image  # type: ignore
+except ImportError:  # pragma: no cover - optional in unit tests
+    Image = None
+
+try:
+    from transformers import AutoProcessor  # type: ignore
+except ImportError:  # pragma: no cover - optional in unit tests
+    AutoProcessor = None
+
+try:
+    import torch  # type: ignore
+except ImportError:  # pragma: no cover - optional in unit tests
+    torch = None
 
 class DirectVLLMModel:
     """Direct vLLM model wrapper that can be used without qwen_agent"""
     
     def __init__(self, model_name: str, server_url: str, api_key: str = "EMPTY", **kwargs):
+        if OpenAI is None:
+            raise RuntimeError("openai package is required to use DirectVLLMModel.")
         self.model_name = model_name
         self.server_url = server_url
         self.api_key = api_key
@@ -51,6 +68,8 @@ class DirectTransformersModel:
     """Direct Transformers model wrapper for Qwen2.5-VL with experience handling"""
     
     def __init__(self, model_name: str, **kwargs):
+        if AutoProcessor is None or torch is None:
+            raise RuntimeError("transformers and torch are required to use DirectTransformersModel.")
         self.model_name = model_name
         self.temperature = kwargs.get('temperature', 0.1)
         self.top_p = kwargs.get('top_p', 0.9)
@@ -76,6 +95,8 @@ class DirectTransformersModel:
         
     def process_vision_info(self, conversation):
         """Process vision information from conversation"""
+        if Image is None:
+            raise RuntimeError("Pillow is required to decode conversation images.")
         image_inputs = []
         
         for message in conversation:
@@ -118,6 +139,7 @@ class DirectTransformersModel:
             inputs_with_experience = inputs
         else:
             # Process experience information
+            from memory.continuous_processor import attach_experience_inputs
             inputs_with_experience = attach_experience_inputs(
                 processor=self.processor,
                 inputs=inputs,
@@ -185,6 +207,8 @@ class DirectTransformersModel:
             )
             
             # Create OpenAI-style response
+            if ChatCompletionMessage is None:
+                raise RuntimeError("openai package is required to create chat completion messages.")
             return ChatCompletionMessage(
                 role="assistant",
                 content=response_text,
@@ -287,3 +311,39 @@ def load_tool_llm(args: argparse.Namespace, model_name='qwen2.5-vl') -> DirectVL
     """Load tool LLM"""
     tool_model = create_direct_vllm_model(args, model_name=model_name)
     return tool_model
+
+
+def create_finance_model_provider(args: argparse.Namespace):
+    """Create a finance workflow provider using mock, NVIDIA, or local backends."""
+    from finance_local.providers import (
+        DEFAULT_NVIDIA_API_BASE,
+        DEFAULT_NVIDIA_MODEL,
+        MockFinanceModelProvider,
+        OpenAICompatibleFinanceProvider,
+    )
+
+    provider_name = getattr(args, "model_provider", "local")
+    model_name = getattr(args, "model_name", None)
+    api_base = getattr(args, "api_base", None)
+    api_key_env = getattr(args, "api_key_env", "NVIDIA_API_KEY")
+
+    if provider_name == "mock":
+        return MockFinanceModelProvider()
+
+    if provider_name == "nvidia":
+        return OpenAICompatibleFinanceProvider(
+            provider_name="nvidia",
+            model_name=model_name or DEFAULT_NVIDIA_MODEL,
+            api_base=api_base or DEFAULT_NVIDIA_API_BASE,
+            api_key_env=api_key_env or "NVIDIA_API_KEY",
+        )
+
+    if provider_name == "local":
+        return OpenAICompatibleFinanceProvider(
+            provider_name="local",
+            model_name=model_name or "Qwen/Qwen2.5-VL-7B-Instruct",
+            api_base=api_base or "http://localhost:8000/v1",
+            api_key_env=api_key_env or "OPENAI_API_KEY",
+        )
+
+    raise ValueError("Unsupported model provider: {}".format(provider_name))

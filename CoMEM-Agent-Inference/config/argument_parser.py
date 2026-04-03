@@ -3,6 +3,7 @@ import argparse
 
 MEMORY_MODES = ("none", "text", "continuous", "hybrid")
 MEMORY_REFRESH_POLICIES = ("task_start", "page_change", "verifier")
+MODEL_PROVIDERS = ("local", "nvidia", "mock")
 
 
 def _normalize_memory_args(args: argparse.Namespace) -> argparse.Namespace:
@@ -95,6 +96,10 @@ def config() -> argparse.Namespace:
     # Language model configuration
     parser.add_argument("--provider", type=str, default="custom")
     parser.add_argument("--model", type=str, default="qwen2.5-vl")
+    parser.add_argument("--model_provider", choices=MODEL_PROVIDERS, default="local")
+    parser.add_argument("--model_name", type=str, default=None)
+    parser.add_argument("--api_base", type=str, default=None)
+    parser.add_argument("--api_key_env", type=str, default="NVIDIA_API_KEY")
     parser.add_argument("--loaded_tokenizer", default=None)
     parser.add_argument("--loaded_model", default=None)
     parser.add_argument("--mode", type=str, default="chat")
@@ -148,6 +153,11 @@ def config() -> argparse.Namespace:
     parser.add_argument("--evaluation_type", type=str, default="mmina", 
                     #    choices=['mmina', 'supergpqa', 'webwalkerqa','expand_memory',  'visualwebarena', 'webarena', 'webvoyager', 'mind2web'],
                        help="Type of evaluation to run")
+    parser.add_argument("--finance_scenario", type=str, default="happy_path")
+    parser.add_argument("--demo_manifest_path", type=str, default=None)
+    parser.add_argument("--video_input_path", type=str, default=None)
+    parser.add_argument("--require_demo_review", action="store_true", default=False)
+    parser.add_argument("--audit_output_dir", type=str, default=None)
     parser.add_argument("--render_screenshot", action='store_true', 
                        help="Render screenshots during evaluation")
     
@@ -185,9 +195,16 @@ def config() -> argparse.Namespace:
     if args.datetime is None:
         datetime = 'test'
         args.datetime = datetime
+    if args.evaluation_type == "finance_local":
+        args.domain = args.finance_scenario
+        if args.model_provider == "nvidia" and args.model_name is None:
+            args.model_name = "microsoft/phi-4-multimodal-instruct"
+        elif args.model_provider == "mock" and args.model_name is None:
+            args.model_name = "mock-finance-planner"
     # Set result directory based on evaluation type
     if not args.result_dir:
-        args.result_dir = f'results/{args.evaluation_type}/{args.model}/{args.domain}/{args.datetime}'
+        result_model_name = args.model_name or args.model
+        args.result_dir = f'results/{args.evaluation_type}/{result_model_name}/{args.domain}/{args.datetime}'
         
     # Set training data directory
     args.training_data_dir = f"training_data/{args.evaluation_type}/{args.domain}/{args.model}/{args.datetime}"
